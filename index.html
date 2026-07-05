@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zomato — consent & privacy prototype</title>
+<style>
+  :root{
+    --ink:#1B2430;
+    --ink-soft:#5B6472;
+    --paper:#F7F5F1;
+    --surface:#FFFFFF;
+    --border:#E7E3DA;
+    --teal:#1F6F5C;
+    --teal-dark:#15503F;
+    --teal-soft:#E4F0EC;
+    --coral:#E2672D;
+    --coral-soft:#FBE7DA;
+    --coral-ink:#8A3A17;
+    --danger:#B23A2E;
+    --danger-soft:#F8E4E1;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--paper);
+    color:var(--ink);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:48px 20px 64px;
+    min-height:100vh;
+  }
+  .page-header{max-width:390px; width:100%; margin-bottom:22px;}
+  .eyebrow{font-size:12px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--teal-dark); margin:0 0 8px;}
+  .page-header h1{font-size:24px; font-weight:800; letter-spacing:-0.01em; margin:0 0 8px;}
+  .page-sub{font-size:14px; color:var(--ink-soft); line-height:1.6; margin:0;}
+
+  .device{
+    width:390px; max-width:100%; height:844px;
+    background:var(--paper);
+    border-radius:40px;
+    border:1px solid var(--border);
+    box-shadow:0 24px 60px rgba(27,36,48,0.14);
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+    position:relative;
+  }
+  .statusbar{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:16px 26px 2px; font-size:13px; font-weight:700; color:var(--ink); flex-shrink:0;
+  }
+  .statusbar .icons{display:flex; gap:5px; align-items:center;}
+  .stepdots{display:flex; justify-content:center; gap:6px; padding:10px 0 4px; flex-shrink:0;}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--border); transition:0.2s;}
+  .dot.active{background:var(--teal); width:16px; border-radius:3px;}
+
+  .screen{display:none; flex-direction:column; flex:1; overflow-y:auto; padding:6px 24px 20px;}
+  .screen.active{display:flex;}
+
+  .topbar{display:flex; align-items:center; gap:12px; padding:6px 0 8px; flex-shrink:0;}
+  .backbtn{
+    width:32px;height:32px;border-radius:50%;
+    border:1px solid var(--border); background:var(--surface);
+    display:flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0;
+  }
+  .backbtn:active{transform:scale(0.94);}
+
+  h2.title{font-size:21px; font-weight:800; margin:6px 0 6px; letter-spacing:-0.01em;}
+  p.subtitle{font-size:13.5px; color:var(--ink-soft); margin:0 0 20px; line-height:1.55;}
+
+  .btn-primary{
+    background:var(--teal); color:#fff; border:none; border-radius:14px;
+    padding:15px; font-size:15px; font-weight:700; cursor:pointer; width:100%;
+  }
+  .btn-primary:disabled{background:var(--border); color:var(--ink-soft); cursor:not-allowed;}
+  .btn-primary:active:not(:disabled){transform:scale(0.98);}
+  .btn-secondary{
+    background:var(--surface); color:var(--ink); border:1px solid var(--border);
+    border-radius:14px; padding:15px; font-size:15px; font-weight:700; cursor:pointer; width:100%;
+  }
+  .btn-danger{
+    background:var(--danger); color:#fff; border:none; border-radius:14px;
+    padding:14px; font-size:14.5px; font-weight:700; cursor:pointer; width:100%;
+  }
+  .btn-text{background:none;border:none;color:var(--teal-dark); font-weight:700; font-size:14px; cursor:pointer; padding:6px 0;}
+  .spacer{flex:1;}
+
+  .field-label{font-size:12.5px; font-weight:700; color:var(--ink-soft); margin-bottom:8px;}
+  .phone-input-row{display:flex; gap:8px; margin-bottom:14px;}
+  .cc{border:1px solid var(--border); border-radius:14px; background:var(--surface); padding:14px 12px; font-weight:700; font-size:15px;}
+  .field{border:1px solid var(--border); border-radius:14px; padding:14px 16px; font-size:16px; width:100%; background:var(--surface); font-family:inherit;}
+  .field:focus{outline:2px solid var(--teal); outline-offset:1px;}
+
+  .otp-row{display:flex; gap:8px; margin:6px 0 18px;}
+  .otp-box{width:44px; height:52px; text-align:center; font-size:20px; font-weight:700; border:1px solid var(--border); border-radius:12px; background:var(--surface);}
+  .otp-box:focus{outline:2px solid var(--teal); outline-offset:1px;}
+  .timer{font-size:13px; color:var(--ink-soft); margin-bottom:20px;}
+
+  .lang-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:8px 0 20px;}
+  .lang-pill{border:1px solid var(--border); border-radius:14px; padding:16px 8px; text-align:center; font-weight:700; font-size:15px; background:var(--surface); cursor:pointer;}
+  .lang-pill.selected{border-color:var(--teal); background:var(--teal-soft); color:var(--teal-dark);}
+  .lang-pill span{display:block; font-size:12px; font-weight:500; color:var(--ink-soft); margin-top:2px;}
+  .lang-pill.selected span{color:var(--teal-dark);}
+
+  .card{background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:16px; margin-bottom:14px;}
+  .essential-row{display:flex; gap:12px; align-items:flex-start;}
+  .icon-badge{width:36px;height:36px;border-radius:10px; background:var(--teal-soft); display:flex; align-items:center; justify-content:center; flex-shrink:0;}
+  .badge{font-size:10.5px; font-weight:800; text-transform:uppercase; letter-spacing:0.04em; background:var(--teal-soft); color:var(--teal-dark); padding:3px 8px; border-radius:20px; display:inline-block; margin-top:6px;}
+  .section-label{font-size:12.5px; font-weight:800; text-transform:uppercase; letter-spacing:0.05em; color:var(--ink-soft); margin:4px 0 10px;}
+
+  .choice-row{display:flex; justify-content:space-between; align-items:flex-start; padding:14px 0; border-bottom:1px solid var(--border); gap:10px;}
+  .choice-row:last-child{border-bottom:none;}
+  .choice-text{flex:1;}
+  .choice-title{font-weight:700; font-size:14.5px; margin-bottom:2px;}
+  .choice-desc{font-size:13px; color:var(--ink-soft); line-height:1.45;}
+  .learn-more{font-size:12.5px; color:var(--teal-dark); font-weight:700; cursor:pointer; margin-top:6px; display:inline-block;}
+  .learn-panel{font-size:12.5px; color:var(--ink-soft); background:var(--paper); border-radius:10px; padding:10px 12px; margin-top:8px; display:none; line-height:1.55;}
+  .learn-panel.open{display:block;}
+
+  .switch{position:relative; width:44px; height:26px; flex-shrink:0; margin-top:2px;}
+  .switch input{opacity:0; width:0; height:0;}
+  .slider{position:absolute; inset:0; background:var(--border); border-radius:20px; cursor:pointer; transition:0.2s;}
+  .slider:before{content:""; position:absolute; width:20px; height:20px; left:3px; top:3px; background:#fff; border-radius:50%; transition:0.2s;}
+  input:checked + .slider{background:var(--teal);}
+  input:checked + .slider:before{transform:translateX(18px);}
+
+  .shield-hero{display:flex; flex-direction:column; align-items:center; text-align:center; padding:20px 4px 8px;}
+  .shield-circle{width:76px; height:76px; border-radius:50%; background:var(--teal-soft); display:flex; align-items:center; justify-content:center; margin-bottom:18px;}
+
+  .appbar{display:flex; justify-content:space-between; align-items:center; padding:10px 0 4px; flex-shrink:0;}
+  .greeting{font-size:12.5px; color:var(--ink-soft);}
+  .location-text{font-weight:800; font-size:15px; display:flex; align-items:center; gap:4px; margin-top:2px;}
+  .search{background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:12px 14px; font-size:13.5px; color:var(--ink-soft); margin:12px 0; display:flex; align-items:center; gap:8px;}
+  .chips{display:flex; gap:8px; overflow-x:auto; padding-bottom:14px;}
+  .chip{flex-shrink:0; background:var(--coral-soft); color:var(--coral-ink); font-weight:700; font-size:12.5px; padding:8px 14px; border-radius:20px; white-space:nowrap;}
+  .rest-card{display:flex; gap:12px; background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:12px; margin-bottom:12px;}
+  .rest-thumb{width:60px;height:60px;border-radius:12px; background:var(--teal-soft); display:flex; align-items:center; justify-content:center; flex-shrink:0;}
+  .rest-info{flex:1; min-width:0;}
+  .rest-name{font-weight:800; font-size:14.5px;}
+  .rest-meta{font-size:12px; color:var(--ink-soft); margin-top:2px;}
+  .rest-rating{font-size:11.5px; font-weight:800; color:var(--teal-dark); background:var(--teal-soft); padding:2px 7px; border-radius:6px; display:inline-block; margin-top:6px;}
+
+  .bottomnav{display:flex; border-top:1px solid var(--border); padding:10px 22px 20px; background:var(--surface); flex-shrink:0;}
+  .navitem{flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; font-size:11px; color:var(--ink-soft); cursor:pointer; font-weight:600;}
+  .navitem.active{color:var(--teal-dark); font-weight:800;}
+
+  .profile-card{display:flex; align-items:center; gap:12px; padding:14px 0 20px;}
+  .avatar{width:52px;height:52px;border-radius:50%; background:var(--coral-soft); color:var(--coral-ink); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:17px; flex-shrink:0;}
+  .list-row{display:flex; align-items:center; gap:12px; padding:14px 2px; border-bottom:1px solid var(--border); cursor:pointer;}
+  .list-row:last-child{border-bottom:none;}
+  .list-icon{width:34px;height:34px;border-radius:10px; background:var(--paper); display:flex; align-items:center; justify-content:center; flex-shrink:0;}
+  .list-text{flex:1;}
+  .list-title{font-weight:700; font-size:14.5px;}
+  .list-sub{font-size:12px; color:var(--ink-soft); margin-top:1px;}
+
+  .expand{max-height:0; overflow:hidden; transition:max-height 0.25s ease;}
+  .expand.open{max-height:600px;}
+  .notice-item{padding:10px 0; border-bottom:1px solid var(--border); font-size:13px; line-height:1.5;}
+  .notice-item:last-child{border-bottom:none;}
+  .notice-item b{font-weight:700;}
+
+  .history-row{display:flex; justify-content:space-between; font-size:12.5px; color:var(--ink-soft); padding:8px 0; border-bottom:1px solid var(--border);}
+  .history-row:last-child{border-bottom:none;}
+
+  .modal-overlay{
+    display:none; position:absolute; inset:0; background:rgba(27,36,48,0.5);
+    align-items:flex-end; justify-content:center; z-index:20;
+  }
+  .modal-overlay.open{display:flex;}
+  .modal-card{background:var(--surface); border-radius:20px 20px 0 0; padding:24px 22px 28px; width:100%;}
+  .modal-card h3{font-size:18px; font-weight:800; margin:0 0 8px;}
+  .modal-card p{font-size:13.5px; color:var(--ink-soft); line-height:1.55; margin:0 0 20px;}
+  .modal-actions{display:flex; flex-direction:column; gap:10px;}
+
+  .center-confirm{display:flex; flex-direction:column; align-items:center; text-align:center; padding-top:60px;}
+
+  .footnote{max-width:390px; text-align:center; font-size:12px; color:var(--ink-soft); margin-top:20px; line-height:1.5;}
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <p class="eyebrow">Product case study prototype</p>
+  <h1>Zomato — consent, made specific</h1>
+  <p class="page-sub">A redesigned signup and privacy flow built around India's DPDP Act, 2023. Click through the phone below — it's a full, working happy-path demo.</p>
+</div>
+
+<div class="device">
+
+  <div class="statusbar">
+    <span>9:41</span>
+    <span class="icons">
+      <svg width="16" height="11" viewBox="0 0 16 11" fill="none"><rect x="0" y="7" width="3" height="4" rx="0.5" fill="#1B2430"/><rect x="4.5" y="5" width="3" height="6" rx="0.5" fill="#1B2430"/><rect x="9" y="2.5" width="3" height="8.5" rx="0.5" fill="#1B2430"/><rect x="13" y="0" width="3" height="11" rx="0.5" fill="#1B2430"/></svg>
+    </span>
+  </div>
+
+  <!-- STEP DOTS (onboarding only) -->
+  <div class="stepdots" id="stepdots">
+    <div class="dot active" data-step="lang"></div>
+    <div class="dot" data-step="phone"></div>
+    <div class="dot" data-step="otp"></div>
+    <div class="dot" data-step="consent"></div>
+    <div class="dot" data-step="location"></div>
+  </div>
+
+  <!-- SCREEN 1: LANGUAGE -->
+  <div class="screen active" id="screen-lang">
+    <div style="padding-top:18px;">
+      <div class="icon-badge" style="width:44px;height:44px;border-radius:12px;margin-bottom:16px;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1F6F5C" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 10c1.2 3 2.8 5 4 5s2.8-2 4-5"/><path d="M4 9h16"/></svg>
+      </div>
+      <h2 class="title">Choose your language</h2>
+      <p class="subtitle">You'll see menus, orders, and your privacy settings in this language. You can change it anytime in Settings.</p>
+    </div>
+    <div class="lang-grid">
+      <div class="lang-pill selected" onclick="selectLanguage(this,'en')">English</div>
+      <div class="lang-pill" onclick="selectLanguage(this,'hi')">हिन्दी<span>Hindi</span></div>
+      <div class="lang-pill" onclick="selectLanguage(this,'kn')">ಕನ್ನಡ<span>Kannada</span></div>
+      <div class="lang-pill" onclick="selectLanguage(this,'ta')">தமிழ்<span>Tamil</span></div>
+      <div class="lang-pill" onclick="selectLanguage(this,'te')">తెలుగు<span>Telugu</span></div>
+      <div class="lang-pill" onclick="selectLanguage(this,'bn')">বাংলা<span>Bengali</span></div>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn-primary" onclick="show('phone')">Continue</button>
+  </div>
+
+  <!-- SCREEN 2: PHONE -->
+  <div class="screen" id="screen-phone">
+    <div class="topbar">
+      <div class="backbtn" onclick="show('lang')">‹</div>
+    </div>
+    <h2 class="title">Enter your mobile number</h2>
+    <p class="subtitle">We'll send a one-time code to verify it's you. This number is also how we'll send order updates.</p>
+    <div class="field-label">Mobile number</div>
+    <div class="phone-input-row">
+      <div class="cc">+91</div>
+      <input class="field" type="tel" placeholder="98765 43210" maxlength="10">
+    </div>
+    <div class="spacer"></div>
+    <button class="btn-primary" onclick="show('otp')">Send OTP</button>
+  </div>
+
+  <!-- SCREEN 3: OTP -->
+  <div class="screen" id="screen-otp">
+    <div class="topbar">
+      <div class="backbtn" onclick="show('phone')">‹</div>
+    </div>
+    <h2 class="title">Verify your number</h2>
+    <p class="subtitle">Enter the 6-digit code sent to +91 98765 43210.</p>
+    <div class="otp-row">
+      <input class="otp-box" maxlength="1" value="4"><input class="otp-box" maxlength="1" value="8"><input class="otp-box" maxlength="1" value="2"><input class="otp-box" maxlength="1" value="9"><input class="otp-box" maxlength="1" value="1"><input class="otp-box" maxlength="1" value="6">
+    </div>
+    <div class="timer">Resend code in 0:28</div>
+    <div class="spacer"></div>
+    <button class="btn-primary" onclick="show('consent')">Verify</button>
+  </div>
+
+  <!-- SCREEN 4: CONSENT -->
+  <div class="screen" id="screen-consent">
+    <div class="topbar">
+      <div class="backbtn" onclick="show('otp')">‹</div>
+    </div>
+    <h2 class="title">Before you start ordering</h2>
+    <p class="subtitle">Here's what we need, and what's up to you.</p>
+
+    <div class="card">
+      <div class="essential-row">
+        <div class="icon-badge">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1F6F5C" stroke-width="2"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
+        </div>
+        <div>
+          <div class="choice-title">Your address and phone number</div>
+          <div class="choice-desc">Used to send your order to the right place and keep you updated on it.</div>
+          <span class="badge">Needed for your order</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-label">Your choices</div>
+
+      <div class="choice-row">
+        <div class="choice-text">
+          <div class="choice-title">Personalized recommendations</div>
+          <div class="choice-desc">Show dishes and restaurants based on what you've ordered before.</div>
+          <span class="learn-more" onclick="toggleLearn('lp-personalized')">What does this mean?</span>
+          <div class="learn-panel" id="lp-personalized">We'll look at your past orders to suggest similar restaurants and dishes. Turning this off just means you'll see a general feed instead — ordering still works exactly the same.</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="onb-personalized" onchange="toggleConsent('personalized', this.checked)">
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="choice-row">
+        <div class="choice-text">
+          <div class="choice-title">Offers and promotions</div>
+          <div class="choice-desc">Get deals over SMS, email, and app notifications.</div>
+          <span class="learn-more" onclick="toggleLearn('lp-offers')">What does this mean?</span>
+          <div class="learn-panel" id="lp-offers">We'll message you about discounts and promotions. You can turn this off anytime from Privacy &amp; data, and it won't affect your ability to order.</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="onb-offers" onchange="toggleConsent('offers', this.checked)">
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="choice-row">
+        <div class="choice-text">
+          <div class="choice-title">Share with restaurant partners</div>
+          <div class="choice-desc">Let partner restaurants send you their own offers directly.</div>
+          <span class="learn-more" onclick="toggleLearn('lp-partners')">What does this mean?</span>
+          <div class="learn-panel" id="lp-partners">Restaurants you've ordered from before may send you their own promotions. We only share your contact details, never your payment information.</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="onb-partners" onchange="toggleConsent('partners', this.checked)">
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <div class="spacer"></div>
+    <button class="btn-primary" onclick="show('location')">Continue</button>
+  </div>
+
+  <!-- SCREEN 5: LOCATION -->
+  <div class="screen" id="screen-location">
+    <div class="topbar">
+      <div class="backbtn" onclick="show('consent')">‹</div>
+    </div>
+    <div class="shield-hero">
+      <div class="shield-circle">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#1F6F5C" stroke-width="2"><path d="M12 21s7-4 7-10V5l-7-3-7 3v6c0 6 7 10 7 10z"/></svg>
+      </div>
+      <h2 class="title">Allow location access</h2>
+      <p class="subtitle">Zomato uses your location to show restaurants near you and get your delivery to the right place. You can turn this off later in your phone's settings.</p>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn-primary" onclick="goHome()">Allow location</button>
+  </div>
+
+  <!-- SCREEN 6: HOME -->
+  <div class="screen" id="screen-home">
+    <div class="appbar">
+      <div>
+        <div class="greeting">Good evening</div>
+        <div class="location-text">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1B2430" stroke-width="2.4"><path d="M12 21s7-4 7-10V5l-7-3-7 3v6c0 6 7 10 7 10z"/></svg>
+          HSR Layout, Bengaluru
+        </div>
+      </div>
+      <div class="avatar" style="width:38px;height:38px;font-size:14px;">P</div>
+    </div>
+    <div class="search">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#5B6472" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
+      Search restaurants and dishes
+    </div>
+    <div class="chips">
+      <div class="chip">Biryani</div>
+      <div class="chip">Pizza</div>
+      <div class="chip">Desserts</div>
+      <div class="chip">Healthy</div>
+      <div class="chip">South Indian</div>
+    </div>
+
+    <div class="rest-card">
+      <div class="rest-thumb"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1F6F5C" stroke-width="2"><path d="M4 4v7a4 4 0 004 4h0V4M8 4v7"/><path d="M16 4v16M16 4c2 0 3 2 3 5s-1 5-3 5"/></svg></div>
+      <div class="rest-info">
+        <div class="rest-name">Vasudev Adiga's</div>
+        <div class="rest-meta">South Indian · 25–30 min</div>
+        <span class="rest-rating">4.3 ★</span>
+      </div>
+    </div>
+    <div class="rest-card">
+      <div class="rest-thumb"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1F6F5C" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M8 12h8M12 8v8"/></svg></div>
+      <div class="rest-info">
+        <div class="rest-name">Truffles</div>
+        <div class="rest-meta">American · 30–35 min</div>
+        <span class="rest-rating">4.5 ★</span>
+      </div>
+    </div>
+    <div class="rest-card">
+      <div class="rest-thumb"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1F6F5C" stroke-width="2"><path d="M12 2l2 5 5 .5-4 3.5 1 5-4-3-4 3 1-5-4-3.5L10 7z"/></svg></div>
+      <div class="rest-info">
+        <div class="rest-name">Meghana Foods</div>
+        <div class="rest-meta">Andhra · 35–40 min</div>
+        <span class="rest-rating">4.4 ★</span>
+      </div>
+    </div>
+
+    <div class="spacer"></div>
+    <div class="bottomnav">
+      <div class="navitem active" onclick="show('screen-home')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
+        Home
+      </div>
+      <div class="navitem">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 2v4M16 2v4M4 10h16"/></svg>
+        Orders
+      </div>
+      <div class="navitem" onclick="show('screen-account')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+        Account
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREEN: ACCOUNT -->
+  <div class="screen" id="screen-account">
+    <div class="profile-card">
+      <div class="avatar">P</div>
+      <div>
+        <div class="list-title">Priya Menon</div>
+        <div class="list-sub">+91 98765 43210</div>
+      </div>
+    </div>
+    <div class="list-row">
+      <div class="list-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1B2430" stroke-width="2"><path d="M12 21s7-4 7-10V5l-7-3-7 3v6c0 6 7 10 7 10z"/></svg></div>
+      <div class="list-text"><div class="list-title">Addresses</div><div class="list-sub">Home, work, and saved places</div></div>
+      <span>›</span>
+    </div>
+    <div class="list-row">
+      <div class="list-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1B2430" stroke-width="2"><rect x="2" y="6" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></div>
+      <div class="list-text"><div class="list-title">Payment methods</div><div class="list-sub">Cards and UPI</div></div>
+      <span>›</span>
+    </div>
+    <div class="list-row" onclick="show('screen-privacy')">
+      <div class="list-icon" style="background:var(--teal-soft);"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1F6F5C" stroke-width="2"><path d="M12 21s7-4 7-10V5l-7-3-7 3v6c0 6 7 10 7 10z"/></svg></div>
+      <div class="list-text"><div class="list-title">Privacy &amp; data</div><div class="list-sub">See, control, and manage what you've shared</div></div>
+      <span>›</span>
+    </div>
+    <div class="list-row">
+      <div class="list-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1B2430" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg></div>
+      <div class="list-text"><div class="list-title">Help</div><div class="list-sub">Contact support</div></div>
+      <span>›</span>
+    </div>
+    <div class="spacer"></div>
+    <div class="bottomnav">
+      <div class="navitem" onclick="show('screen-home')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
+        Home
+      </div>
+      <div class="navitem">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 2v4M16 2v4M4 10h16"/></svg>
+        Orders
+      </div>
+      <div class="navitem active" onclick="show('screen-account')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+        Account
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREEN: PRIVACY CENTER -->
+  <div class="screen" id="screen-privacy" style="position:relative;">
+    <div class="topbar">
+      <div class="backbtn" onclick="show('screen-account')">‹</div>
+      <h2 class="title" style="margin:0;">Privacy &amp; data</h2>
+    </div>
+
+    <div class="card" style="cursor:pointer;" onclick="toggleExpand('notice-expand')">
+      <div class="list-row" style="border:none; padding:0; cursor:pointer;">
+        <div class="list-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1B2430" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg></div>
+        <div class="list-text"><div class="list-title">What we collect and why</div><div class="list-sub">A plain-language summary</div></div>
+        <span id="notice-chevron">›</span>
+      </div>
+      <div class="expand" id="notice-expand">
+        <div style="padding-top:12px;">
+          <div class="notice-item"><b>Phone number, address</b> — to fulfil and deliver your order. Required.</div>
+          <div class="notice-item"><b>Payment details</b> — tokenised by our payment partner, used only to process transactions.</div>
+          <div class="notice-item"><b>Order history</b> — used for personalized recommendations, only if you've turned this on.</div>
+          <div class="notice-item"><b>Contact details</b> — used for offers and promotions, only if you've turned this on.</div>
+          <div class="notice-item"><b>Order preferences</b> — shared with restaurant partners, only if you've turned this on.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-label">Your choices</div>
+      <div class="choice-row">
+        <div class="choice-text">
+          <div class="choice-title">Personalized recommendations</div>
+          <div class="choice-desc">Based on your past orders.</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="priv-personalized" onchange="toggleConsent('personalized', this.checked)">
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="choice-row">
+        <div class="choice-text">
+          <div class="choice-title">Offers and promotions</div>
+          <div class="choice-desc">SMS, email, and notifications.</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="priv-offers" onchange="toggleConsent('offers', this.checked)">
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="choice-row">
+        <div class="choice-text">
+          <div class="choice-title">Share with restaurant partners</div>
+          <div class="choice-desc">Contact details only, never payment info.</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="priv-partners" onchange="toggleConsent('partners', this.checked)">
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-label">Your data</div>
+      <div class="list-row" onclick="show('screen-download')">
+        <div class="list-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1B2430" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v3a2 2 0 002 2h12a2 2 0 002-2v-3"/></svg></div>
+        <div class="list-text"><div class="list-title">Download my data</div><div class="list-sub">Get a copy of everything we hold</div></div>
+        <span>›</span>
+      </div>
+      <div class="list-row" onclick="toggleExpand('edit-expand')">
+        <div class="list-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1B2430" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></div>
+        <div class="list-text"><div class="list-title">Correct my info</div><div class="list-sub">Fix your name, email, or address</div></div>
+        <span>›</span>
+      </div>
+      <div class="expand" id="edit-expand">
+        <div style="padding:12px 2px 4px;">
+          <div class="field-label">Name</div>
+          <input class="field" style="margin-bottom:12px;" value="Priya Menon">
+          <div class="field-label">Email</div>
+          <input class="field" style="margin-bottom:14px;" value="priya.menon@email.com">
+          <button class="btn-secondary" onclick="saveInfo()">Save changes</button>
+          <div id="saved-msg" style="display:none; font-size:12.5px; color:var(--teal-dark); font-weight:700; margin-top:10px; text-align:center;">Saved</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-label">Consent history</div>
+      <div class="history-row"><span>Signed up, English</span><span>12 Jun 2026</span></div>
+      <div class="history-row"><span>Turned off offers</span><span>2 Jul 2026</span></div>
+      <div class="history-row"><span>Turned on recommendations</span><span>4 Jul 2026</span></div>
+    </div>
+
+    <button class="btn-text" style="color:var(--danger); text-align:left;" onclick="openDeleteModal()">Delete my account</button>
+
+    <!-- DELETE MODAL -->
+    <div class="modal-overlay" id="delete-modal">
+      <div class="modal-card">
+        <h3>Delete your account?</h3>
+        <p>We'll erase your personal data within 30 days, except what we're required by law to keep. If you have an order in progress, we'll wait for it to finish first.</p>
+        <div class="modal-actions">
+          <button class="btn-danger" onclick="confirmDelete()">Yes, delete my account</button>
+          <button class="btn-secondary" onclick="closeDeleteModal()">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREEN: DOWNLOAD CONFIRM -->
+  <div class="screen" id="screen-download">
+    <div class="center-confirm">
+      <div class="shield-circle">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#1F6F5C" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg>
+      </div>
+      <h2 class="title">We're preparing your data</h2>
+      <p class="subtitle">You'll get an email with a secure download link within 48 hours.</p>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn-primary" onclick="show('screen-privacy')">Done</button>
+  </div>
+
+  <!-- SCREEN: DELETION CONFIRM -->
+  <div class="screen" id="screen-deleted">
+    <div class="center-confirm">
+      <div class="shield-circle" style="background:var(--danger-soft);">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#B23A2E" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg>
+      </div>
+      <h2 class="title">Deletion requested</h2>
+      <p class="subtitle">Your account and personal data will be erased within 30 days. You can still cancel this from the email we've sent you.</p>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn-primary" onclick="resetPrototype()">Done</button>
+  </div>
+
+</div>
+
+<p class="footnote">Prototype for a hiring case study — no real data is collected, stored, or transmitted. Built to demonstrate the DPDP-aligned consent and privacy flow described in the accompanying deck.</p>
+
+<script>
+  var consentState = { personalized:false, offers:false, partners:false };
+
+  function show(id){
+    var screens = document.querySelectorAll('.screen');
+    for (var i=0;i<screens.length;i++){ screens[i].classList.remove('active'); }
+    document.getElementById(id).classList.add('active');
+    document.getElementById(id).scrollTop = 0;
+
+    var onboardingIds = ['screen-lang','screen-phone','screen-otp','screen-consent','screen-location'];
+    var stepMap = { 'screen-lang':'lang','screen-phone':'phone','screen-otp':'otp','screen-consent':'consent','screen-location':'location' };
+    var dotsWrap = document.getElementById('stepdots');
+    if (onboardingIds.indexOf(id) > -1){
+      dotsWrap.style.visibility = 'visible';
+      var dots = document.querySelectorAll('.dot');
+      for (var j=0;j<dots.length;j++){
+        dots[j].classList.toggle('active', dots[j].getAttribute('data-step') === stepMap[id]);
+      }
+    } else {
+      dotsWrap.style.visibility = 'hidden';
+    }
+  }
+
+  // support both raw ids (e.g. 'phone') and full ids (e.g. 'screen-home')
+  var rawShow = show;
+  show = function(id){
+    var full = id.indexOf('screen-') === 0 ? id : 'screen-' + id;
+    if (!document.getElementById(full)) { full = id; }
+    rawShow(full);
+  };
+
+  function goHome(){ show('screen-home'); }
+
+  function selectLanguage(el, code){
+    var pills = document.querySelectorAll('.lang-pill');
+    for (var i=0;i<pills.length;i++){ pills[i].classList.remove('selected'); }
+    el.classList.add('selected');
+  }
+
+  function toggleLearn(id){
+    document.getElementById(id).classList.toggle('open');
+  }
+
+  function toggleExpand(id){
+    document.getElementById(id).classList.toggle('open');
+  }
+
+  function toggleConsent(key, checked){
+    consentState[key] = checked;
+    syncToggles();
+  }
+
+  function syncToggles(){
+    var pairs = {
+      personalized: ['onb-personalized','priv-personalized'],
+      offers: ['onb-offers','priv-offers'],
+      partners: ['onb-partners','priv-partners']
+    };
+    for (var key in pairs){
+      pairs[key].forEach(function(id){
+        var el = document.getElementById(id);
+        if (el) { el.checked = consentState[key]; }
+      });
+    }
+  }
+
+  function saveInfo(){
+    var msg = document.getElementById('saved-msg');
+    msg.style.display = 'block';
+    setTimeout(function(){ msg.style.display = 'none'; }, 1800);
+  }
+
+  function openDeleteModal(){ document.getElementById('delete-modal').classList.add('open'); }
+  function closeDeleteModal(){ document.getElementById('delete-modal').classList.remove('open'); }
+  function confirmDelete(){
+    closeDeleteModal();
+    show('screen-deleted');
+  }
+
+  function resetPrototype(){
+    consentState = { personalized:false, offers:false, partners:false };
+    syncToggles();
+    show('screen-lang');
+  }
+</script>
+
+</body>
+</html>
